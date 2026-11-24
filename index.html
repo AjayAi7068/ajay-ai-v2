@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<title>SOAJAY — Premium DSLR</title>
+<style>
+:root{--gold:#d8b45a;--bg:#090909;--panel:#151515;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f1e7;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:20px 18px 14px;border-bottom:1px solid #332a16;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:27px;font-weight:900;letter-spacing:3px;color:var(--gold)}.sub{font-size:10px;letter-spacing:2px;color:#b8aa83}
+main{max-width:760px;margin:auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}.tab,button{border:1px solid #57451e;background:#17140d;color:var(--gold);padding:11px 14px;border-radius:12px;font-weight:700}
+.tab.active{background:var(--gold);color:#111}
+.stage{background:#000;border:1px solid #3d321c;border-radius:18px;overflow:hidden;position:relative;min-height:260px;display:grid;place-items:center}
+video,canvas#preview{width:100%;max-height:58vh;object-fit:contain;background:#000}
+#placeholder{padding:38px 20px;text-align:center;color:#a99a72}
+.controls,.panel{background:var(--panel);border:1px solid #332a16;border-radius:16px;padding:14px;margin-top:13px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row button{flex:1}
+button.primary{background:var(--gold);color:#111;border-color:var(--gold)}button:active{transform:scale(.98)}
+label{display:block;color:#d9cda9;font-size:13px;margin:12px 0 5px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+input[type=file]{display:none}.hint{color:var(--muted);font-size:12px;line-height:1.5}
+canvas{max-width:100%}.hidden{display:none!important}
+#editCanvas{width:100%;height:auto;display:block;background:#050505;border-radius:12px}
+.value{float:right;color:var(--gold)}footer{text-align:center;color:#81785f;font-size:11px;padding:24px}
+</style>
+</head>
+<body>
+<header><div><div class="brand">SOAJAY</div><div class="sub">CAPTURE LIKE DSLR · EDIT LIKE A PRO</div></div><div style="color:var(--gold);font-size:22px">✦</div></header>
+<main>
+<div class="tabs"><button class="tab active" id="cameraTab">CAMERA</button><button class="tab" id="editorTab">PHOTO EDITOR</button></div>
+<section id="camera">
+ <div class="stage">
+  <video id="video" autoplay playsinline class="hidden"></video>
+  <div id="placeholder"><div style="font-size:42px">📷</div><b>SOAJAY CAMERA</b><p class="hint">Camera start karne ke liye neeche button dabayein.</p></div>
+ </div>
+ <div class="controls">
+  <div class="row"><button class="primary" id="start">Start Camera</button><button id="switch">Switch Camera</button><button id="snap">Capture</button></div>
+  <label>Zoom <span class="value" id="zoomVal">1×</span></label><input id="zoom" type="range" min="1" max="3" step=".1" value="1">
+  <label>Exposure <span class="value" id="expVal">0</span></label><input id="exposure" type="range" min="-2" max="2" step=".1" value="0">
+  <p class="hint">Note: Manual zoom/exposure support phone aur browser par depend karta hai. Unsupported controls automatically limited rahenge.</p>
+ </div>
+</section>
+<section id="editor" class="hidden">
+ <div class="panel">
+  <div class="row"><label for="file" class="tab active" style="margin:0;cursor:pointer">Choose Photo</label><input id="file" type="file" accept="image/*"><button id="reset">Reset</button></div>
+  <p class="hint">Gallery se photo select karke blur aur colour controls adjust karein.</p>
+  <canvas id="editCanvas"></canvas>
+  <label>Background / Soft Blur <span class="value" id="blurVal">0</span></label><input id="blur" type="range" min="0" max="18" value="0">
+  <label>Brightness <span class="value" id="brightVal">100%</span></label><input id="bright" type="range" min="50" max="160" value="100">
+  <label>Contrast <span class="value" id="contrastVal">100%</span></label><input id="contrast" type="range" min="50" max="160" value="100">
+  <label>Saturation <span class="value" id="satVal">100%</span></label><input id="sat" type="range" min="0" max="180" value="100">
+  <div class="row" style="margin-top:14px"><button class="primary" id="save">Save HD Photo</button></div>
+ </div>
+</section>
+<footer>SOAJAY · Premium mobile photography studio</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let stream=null,facing='environment',track=null,image=null,baseCanvas=null;
+function tabs(which){$('camera').classList.toggle('hidden',which!=='camera');$('editor').classList.toggle('hidden',which!=='editor');$('cameraTab').classList.toggle('active',which==='camera');$('editorTab').classList.toggle('active',which==='editor')}
+$('cameraTab').onclick=()=>tabs('camera');$('editorTab').onclick=()=>tabs('editor');
+async function startCamera(){
+ try{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:3840},height:{ideal:2160}},audio:false});
+  $('video').srcObject=stream;$('video').classList.remove('hidden');$('placeholder').classList.add('hidden');track=stream.getVideoTracks()[0];
+  const caps=track.getCapabilities?.()||{};
+  if(caps.zoom){$('zoom').min=caps.zoom.min;$('zoom').max=Math.min(caps.zoom.max,5);$('zoom').value=caps.zoom.min}
+  else {$('zoom').min=1;$('zoom').max=3}
+  if(caps.exposureCompensation){$('exposure').min=caps.exposureCompensation.min;$('exposure').max=caps.exposureCompensation.max}
+ }catch(e){alert('Camera start nahi hua. Browser permission allow karein aur HTTPS par kholein. '+e.message)}
+}
+$('start').onclick=startCamera;
+$('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';startCamera()};
+$('zoom').oninput=async e=>{ $('zoomVal').textContent=e.target.value+'×';try{await track?.applyConstraints({advanced:[{zoom:Number(e.target.value)}]})}catch{}};
+$('exposure').oninput=async e=>{ $('expVal').textContent=e.target.value;try{await track?.applyConstraints({advanced:[{exposureCompensation:Number(e.target.value)}]})}catch{}};
+$('snap').onclick=()=>{
+ if(!$('video').videoWidth){alert('Pehle camera start karein.');return}
+ const c=document.createElement('canvas');c.width=$('video').videoWidth;c.height=$('video').videoHeight;c.getContext('2d').drawImage($('video'),0,0);
+ loadImage(c.toDataURL('image/jpeg',.98));tabs('editor');
+};
+$('file').onchange=e=>{const f=e.target.files[0];if(f){const r=new FileReader();r.onload=()=>{loadImage(r.result);tabs('editor')};r.readAsDataURL(f)}};
+function loadImage(src){const im=new Image();im.onload=()=>{image=im;baseCanvas=document.createElement('canvas');baseCanvas.width=im.naturalWidth;baseCanvas.height=im.naturalHeight;baseCanvas.getContext('2d').drawImage(im,0,0);draw()};im.src=src}
+function draw(){
+ if(!image)return;const c=$('editCanvas');c.width=image.naturalWidth;c.height=image.naturalHeight;
+ const ctx=c.getContext('2d');ctx.filter=`blur(${$('blur').value}px) brightness(${$('bright').value}%) contrast(${$('contrast').value}%) saturate(${$('sat').value}%)`;
+ ctx.drawImage(image,0,0);$('blurVal').textContent=$('blur').value;$('brightVal').textContent=$('bright').value+'%';$('contrastVal').textContent=$('contrast').value+'%';$('satVal').textContent=$('sat').value+'%';
+}
+['blur','bright','contrast','sat'].forEach(id=>$(id).oninput=draw);
+$('reset').onclick=()=>{['blur','bright','contrast','sat'].forEach((id,i)=>$(id).value=[0,100,100,100][i]);draw()};
+$('save').onclick=()=>{if(!$('editCanvas').width){alert('Pehle photo choose karein.');return}const a=document.createElement('a');a.download='SOAJAY_HD_Photo.jpg';a.href=$('editCanvas').toDataURL('image/jpeg',.98);a.click()};
+if(!navigator.mediaDevices?.getUserMedia){$('start').disabled=true;$('start').textContent='HTTPS required'}
+</script>
+</body></html>
